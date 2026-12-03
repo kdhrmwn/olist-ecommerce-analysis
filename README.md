@@ -5,7 +5,8 @@ Analysis of about 100k Brazilian e-commerce orders (2016 to 2018) using SQL (Duc
 **Live dashboard:** [[Tableau Public link]
 ](https://public.tableau.com/views/olist-ecommerce-delivery-dashboard/Dashboard?:language=en-US&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)
 
-![Dashboard](dashboard/dashboard_overview.png)
+**Dashboard**
+<img width="2398" height="2198" alt="dashboard_overview" src="https://github.com/user-attachments/assets/b87f76c8-a841-4310-aacc-06c1d15e2805" />
 
 ## Business question
 What drives late deliveries and low customer reviews, and which product categories and regions generate the most revenue?

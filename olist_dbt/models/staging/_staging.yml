@@ -1,0 +1,100 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: One row per order, with columns renamed and timestamps cast.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved']
+
+  - name: stg_customers
+    description: One row per customer_id. A customer_id is created for each order, so the same person can have several (customer_unique_id identifies the person).
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        data_tests: [not_null]
+
+  - name: stg_order_items
+    description: One row per item in an order. Grain is order_id + order_item_id, combined into order_item_key.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              to: ref('stg_products')
+              field: product_id
+      - name: seller_id
+        data_tests:
+          - relationships:
+              to: ref('stg_sellers')
+              field: seller_id
+
+  - name: stg_products
+    description: One row per product. Category names are in Portuguese; translations are joined later.
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+
+  - name: stg_sellers
+    description: One row per seller.
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: stg_order_payments
+    description: One row per payment. An order can have several payments (instalments, vouchers). Grain is order_id + payment_sequential.
+    columns:
+      - name: payment_key
+        data_tests: [unique, not_null]
+      - name: order_id
+        data_tests:
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+      - name: payment_type
+        data_tests:
+          - accepted_values:
+              values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
+
+  - name: stg_order_reviews
+    description: One row per review. Known issue in the source data, review_id is not always unique.
+    columns:
+      - name: review_id
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: warn
+      - name: review_score
+        data_tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+      - name: order_id
+        data_tests:
+          - relationships:
+              to: ref('stg_orders')
+              field: order_id
+
+  - name: stg_product_category_translation
+    description: Maps Portuguese product category names to English.
+    columns:
+      - name: category_name_pt
+        data_tests: [unique, not_null]

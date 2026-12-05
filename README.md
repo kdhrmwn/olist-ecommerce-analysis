@@ -3,10 +3,10 @@
 Analysis of about 100k Brazilian e-commerce orders (2016 to 2018) using SQL (DuckDB), Python and Tableau. It finds what drives late deliveries and low review scores, and where revenue comes from.
 
 **Live dashboard:** [[Tableau Public link]
-](https://public.tableau.com/views/olist-ecommerce-delivery-dashboard/Dashboard?:language=en-US&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link)
+](https://public.tableau.com/views/OlistEcommerceDeliveryDashboard/Dashboard2?:language=en-US&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link))
 
 **Dashboard**
-<img width="2398" height="2198" alt="dashboard_overview" src="https://github.com/user-attachments/assets/b87f76c8-a841-4310-aacc-06c1d15e2805" />
+<img width="2398" height="1598" alt="Dashboard 2" src="https://github.com/user-attachments/assets/7f60a018-8001-4ef2-a308-a1cbb5964e71" />
 
 ## Business question
 What drives late deliveries and low customer reviews, and which product categories and regions generate the most revenue?

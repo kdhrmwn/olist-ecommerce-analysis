@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      One row per order. Revenue, delivery performance and review score in one place.
+      Items, payments and reviews are aggregated to order level before joining, so there is no row fan-out.
+      Revenue is items_revenue (item prices, excluding freight). Filter is_delivered for delivered-order revenue.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: items_revenue
+        data_tests: [not_null]
+      - name: review_score
+        description: Score of the latest review for the order (null if none).
+        data_tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+
+  - name: fct_order_items
+    description: One row per item in an order, with product category and customer and seller states.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests:
+          - relationships:
+              to: ref('dim_products')
+              field: product_id
+      - name: seller_id
+        data_tests:
+          - relationships:
+              to: ref('dim_sellers')
+              field: seller_id
+      - name: price
+        data_tests: [not_null]
+
+  - name: dim_customers
+    description: One row per customer_id. customer_unique_id identifies the same person across orders.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: dim_products
+    description: One row per product, with English category names ('unknown' if there is no category or translation).
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: category_name
+        data_tests: [not_null]
+
+  - name: dim_sellers
+    description: One row per seller.
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]

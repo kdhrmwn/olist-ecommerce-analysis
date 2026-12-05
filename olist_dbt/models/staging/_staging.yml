@@ -75,14 +75,14 @@ models:
               values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
 
   - name: stg_order_reviews
-    description: One row per review. Known issue in the source data, review_id is not always unique.
+    description: >
+      One row per review_id + order_id. review_id alone is not unique in the raw data: the same
+      review_id appears on several orders, and some orders have several reviews.
     columns:
+      - name: review_key
+        data_tests: [unique, not_null]
       - name: review_id
-        data_tests:
-          - not_null
-          - unique:
-              config:
-                severity: warn
+        data_tests: [not_null]
       - name: review_score
         data_tests:
           - accepted_values:

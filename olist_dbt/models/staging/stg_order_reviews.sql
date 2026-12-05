@@ -7,6 +7,7 @@ with source as (
 renamed as (
 
     select
+        review_id || '-' || order_id                      as review_key,
         review_id,
         order_id,
         review_score,

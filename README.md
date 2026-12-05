@@ -4,7 +4,7 @@ An end-to-end analytics project on the public Olist Brazilian e-commerce dataset
 
 **Business question:** how much does late delivery hurt customer satisfaction, and where should Olist act first?
 
-<!-- Add after publishing: **[Interactive dashboard on Tableau Public](YOUR_LINK)** -->
+https://public.tableau.com/views/OlistEcommerceDeliveryDashboard/Dashboard2?:language=en-US&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link
 
 ![Dashboard](images/dashboard.png)
 

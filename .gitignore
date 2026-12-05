@@ -226,3 +226,9 @@ data/raw/*.zip
 *.duckdb
 *.hyper
 .DS_Store
+
+# dbt and exports
+exports/
+olist_dbt/dbt_packages/
+olist_dbt/logs/
+olist_dbt/.user.yml

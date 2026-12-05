@@ -1,60 +1,105 @@
-# Olist E-commerce Analysis: Revenue and Delivery Performance
+# Olist E-Commerce Analysis: Late Delivery and Customer Satisfaction
 
-Analysis of about 100k Brazilian e-commerce orders (2016 to 2018) using SQL (DuckDB), Python and Tableau. It finds what drives late deliveries and low review scores, and where revenue comes from.
+An end-to-end analytics project on the public Olist Brazilian e-commerce dataset (about 100k orders, 2016 to 2018). Raw CSVs are loaded into DuckDB, modelled and tested with dbt, analysed in SQL and Python, and presented in a Tableau Public dashboard.
 
-**Live dashboard:** [[Tableau Public link]
-](https://public.tableau.com/views/OlistEcommerceDeliveryDashboard/Dashboard2?:language=en-US&publish=yes&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link))
+**Business question:** how much does late delivery hurt customer satisfaction, and where should Olist act first?
 
-**Dashboard**
-<img width="2398" height="1598" alt="Dashboard 2" src="https://github.com/user-attachments/assets/7f60a018-8001-4ef2-a308-a1cbb5964e71" />
+<!-- Add after publishing: **[Interactive dashboard on Tableau Public](YOUR_LINK)** -->
 
-## Business question
-What drives late deliveries and low customer reviews, and which product categories and regions generate the most revenue?
-
-## Dataset
-[Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (Kaggle): 9 related tables covering orders, items, payments, reviews, customers, sellers, products and geolocation, from Sep 2016 to Oct 2018.
+![Dashboard](images/dashboard.png)
 
 ## Key findings
-- **Late delivery hurts reviews.** Late orders score 1.73 points lower (2.57 vs 4.29; 95% CI -1.77 to -1.69; Cohen's d = -1.45; Mann-Whitney p < 0.001).
-- **Late orders are about 6x as likely to get a bad review:** 54.1% get 1 or 2 stars, against 9.2% of on-time orders.
-- **Longer delays, lower scores.** Among late orders, the correlation between days late and review score is -0.52 (Spearman).
-- **Geography matters most.** Late rates range from 2.9% (RO) to 23.9% (AL). The worst states are in the north-east (AL, MA, PI), against 5.9% in SP and 5.6% in MG. Product category matters much less (about 8% to 13% across the larger categories).
-- **Estimates are conservative.** Orders take about 12.5 days on average against 24.4 days estimated, and 8.1% arrive late.
-- **Revenue grew about 8x** from Jan 2017 to Jan 2018, peaking in Nov 2017 (R$987,765), then levelled off. The late rate peaked in Nov 2017 (14.3%), Feb 2018 (16.0%) and Mar 2018 (21.4%).
-- **Revenue is concentrated.** SP generates about 38% of revenue and the top three states about 63%. health_beauty is the top category (9.3%), and the top 10 categories make up 62.4%.
+
+- **Late delivery wrecks reviews.** Late orders average 2.57 stars against 4.29 for on-time orders (a gap of about 1.7 points). 54.1% of late orders get a 1 or 2 star review, against 9.2% of on-time orders, roughly 6 times as likely. Delivery days and review score are negatively correlated (Spearman -0.52).
+- **Lateness is a regional problem.** The share of late orders ranges from 2.9% in RO to 23.9% in AL. AL, MA and PI are the worst states (states with fewer than 100 delivered orders are excluded).
+- **Estimates are conservative on average, but not reliable.** Average delivery took 12.5 days against 24.4 days estimated, yet 8.1% of orders still arrived late.
+- **Late peaks do not line up with revenue peaks.** Revenue grew about 8x over the period and peaked in Nov 2017 (R$987,765, 14.3% late). The late-delivery rate peaked in Mar 2018 at 21.4%, after the Black Friday volume and carrier backlog.
+- **Revenue is concentrated.** SP generates about 38% of revenue and the top 3 states about 63%. health_beauty is the top category at 9.3%, and the top 10 categories make up 62.4%.
 
 ## Recommendations
-- Prioritise logistics improvements in the highest-late-rate states.
-- Set delivery estimates more accurately for slow regions, because late is measured against the promise made to the customer.
-- Monitor the late rate monthly, with alerts during demand peaks.
 
-## Approach
-1. **Load and check data:** 9 CSVs into DuckDB, with checks for types, nulls, duplicates and date ranges.
-2. **Clean:** delivered orders only for delivery analysis, "late" defined as arriving after the estimated date, one review per order (the most recent).
-3. **SQL analysis:** revenue, delivery performance and reviews using joins, CTEs and window functions.
-4. **Statistics:** Mann-Whitney U test, difference in means with confidence interval, effect sizes, chi-square test and Spearman correlation.
-5. **Dashboard:** Tableau Public dashboard built from exported summary tables.
+1. Fix delivery performance in AL, MA and PI first, where late rates are highest and reviews suffer most.
+2. Add buffer to delivery estimates for high-risk states and for peak periods (November to March).
+3. Alert sellers and carriers when an order is at risk of lateness, rather than waiting for the bad review.
+4. Monitor the monthly late rate, not only revenue, since the two peak in different months.
+
+## How the project is built
+
+```
+raw CSVs  ->  DuckDB  ->  dbt staging  ->  dbt marts  ->  CSV exports  ->  Tableau Public
+                          (cleaning)     (fct_orders,
+                                          fct_order_items)
+```
+
+![dbt lineage](images/dbt_lineage.png)
+
+- **Staging models** rename, cast and clean each raw table.
+- **Marts:** `fct_orders` (one row per order) and `fct_order_items` (one row per item), where late flags, delivery days and revenue are defined once.
+- **Tests:** 62 pass and 1 intentional warning (`dbt build`). They cover unique and not-null keys, relationships, accepted values and three custom SQL tests (`olist_dbt/tests/`).
+- **Tableau:** the two exports are never joined, which avoids fan-out and double counting.
+
+### Definitions
+
+| Metric | Definition |
+|---|---|
+| Revenue | Sum of item price on delivered orders only (excludes freight and payment fees) |
+| Late | Delivered after the estimated delivery date |
+| Delivered orders | 96,478 in the marts |
+| Review score | Mean of review scores; one review per order is used (see below) |
+
+### Data-quality findings
+
+Documented with queries in `notebooks/06_dbt_validation.ipynb`:
+
+- **`review_id` is not unique.** The same id appears on several orders, so the marts key reviews by order, not by review id.
+- **246 delivered orders have payments that differ from items + freight.** 233 of them are credit card orders paid in 2 or more instalments (0.47% of those orders, against 0.02% for single-payment card orders), which fits instalment fees or interest. The data has no fee column, so the cause cannot be confirmed. Revenue therefore uses item prices, and the test is kept as a warning.
+- **8 delivered orders have no delivery date.** They are in the marts but cannot be classed as late or on time.
+- **Version 1 (notebook queries) and version 2 (dbt) reconcile:** 96,470 vs 96,478 delivered orders, the 8-order difference being the orders above.
 
 ## Repository structure
+
 ```
-├── data/exports/     summary CSVs used by the dashboard (raw data not included)
-├── sql/              SQL queries (revenue, delivery)
-├── notebooks/        cleaning, SQL runners, hypothesis tests, exports
-├── dashboard/        dashboard screenshot
-├── reports/          findings report
+├── data/
+│   ├── raw/            # Olist CSVs (not tracked, download from Kaggle)
+│   └── exports/        # earlier exploratory exports
+├── notebooks/          # 01-05 exploration and analysis, 06 dbt validation
+├── sql/                # standalone analysis queries
+├── olist_dbt/          # dbt project: staging, marts, tests
+├── src/export_marts.py # exports the marts to CSV for Tableau
+├── images/             # dashboard and lineage screenshots
 └── requirements.txt
 ```
 
 ## How to run
-1. Download the dataset from Kaggle and put the CSVs in `data/raw/`.
-2. Create a virtual environment and run `pip install -r requirements.txt`.
-3. Run the notebooks in numeric order.
+
+```bash
+git clone https://github.com/<your-username>/olist-ecommerce-analysis.git
+cd olist-ecommerce-analysis
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+1. Download the [Olist dataset from Kaggle](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) and put the CSVs in `data/raw/`.
+2. Load them into DuckDB (`data/olist.duckdb`) using notebook `01`.
+3. Build and test the models:
+   ```bash
+   cd olist_dbt
+   dbt build --profiles-dir .
+   ```
+4. Export the marts for Tableau: `python src/export_marts.py` (writes to `exports/`).
+5. Open `notebooks/06_dbt_validation.ipynb` to reproduce the validation checks.
 
 ## Limitations
-- The review analysis shows association, not causation. Late orders may differ in region, seller or product.
-- Reviews are voluntary, so unhappy customers may be over-represented. The review analysis uses the 95,824 delivered orders that have a review (of 96,470 delivered).
-- "Late" is measured against Olist's own estimate.
-- Revenue is item price only (freight excluded) from delivered orders. Order volumes in 2016 and the final months of 2018 are very low.
+
+- Observational data: late delivery is associated with low reviews, not proven to cause them.
+- Late status is measured against Olist's own estimate, and 8 delivered orders have no delivery date.
+- Only delivered orders count towards revenue and late rates, and states with fewer than 100 delivered orders are excluded from state comparisons.
+- Revenue excludes freight and payment fees, and the instalment mismatch cannot be explained fully from the data.
 
 ## Tools
-Python (pandas, SciPy, matplotlib), SQL (DuckDB), Jupyter, Tableau Public, Git.
+
+DuckDB, dbt (dbt-duckdb), SQL, Python (pandas, scipy, matplotlib), Jupyter, Tableau Public.
+
+## Data source
+
+[Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) on Kaggle (CC BY-NC-SA 4.0).
